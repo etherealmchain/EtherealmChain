@@ -1,1 +1,158 @@
-https://pastebin.com/raw/1q2w3e4r
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Etherealm Chain - ETRL Layer 1 Blockchain</title>
+  <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
+  <script src="https://unpkg.com/walletconnect@1.7.8/dist/umd/index.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a1f;
+      --card: rgba(20, 20, 50, 0.7);
+      --accent: #7b00ff;
+      --text: #d0d0ff;
+    }
+    body { 
+      margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); 
+      background-image: radial-gradient(circle at 10% 20%, rgb(123, 0, 255, 0.1) 0%, transparent 20%),
+                        radial-gradient(circle at 90% 80%, rgb(100, 200, 255, 0.1) 0%, transparent 20%);
+      min-height: 100vh;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+    header { text-align: center; padding: 40px 0; }
+    h1 { font-size: 3.5rem; background: linear-gradient(90deg, #7b00ff, #00c3ff); -webkit-background-clip: text; color: transparent; }
+    .card { background: var(--card); backdrop-filter: blur(20px); border-radius: 20px; padding: 25px; margin: 20px 0; border: 1px solid rgba(123,0,255,0.2); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    button { background: var(--accent); color: white; border: none; padding: 14px 28px; border-radius: 50px; font-weight: bold; cursor: pointer; transition: all 0.3s; }
+    button:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(123,0,255,0.4); }
+    input, select { padding: 12px; border-radius: 12px; border: none; background: rgba(255,255,255,0.1); color: white; margin: 10px 0; width: 100%; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .balance { font-size: 2rem; color: var(--accent); }
+    .block { background: rgba(123,0,255,0.1); padding: 15px; border-radius: 12px; margin: 10px 0; font-family: monospace; }
+    .mining { animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { opacity: 0.6; } 50% { opacity: 1; } 100% { opacity: 0.6; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1><i class="fas fa-cubes"></i> ETHEREALM CHAIN</h1>
+      <p>Your Layer 1 Blockchain with ETRL Tokens - Live & Ethereal</p>
+    </header>
+
+    <div class="card">
+      <h2><i class="fas fa-wallet"></i> Connect Wallet</h2>
+      <button onclick="connectWallet()">Connect MetaMask / WalletConnect</button>
+      <p id="account">Not connected</p>
+      <div class="grid" id="balances"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Send ETRL Tokens</h2>
+        <input type="text" id="to" placeholder="Recipient Address" />
+        <input type="number" id="amount" placeholder="Amount" step="0.001" />
+        <button onclick="sendTransaction()">Send ETRL</button>
+      </div>
+
+      <div class="card">
+        <h2><i class="fas fa-hammer"></i> Mine Block</h2>
+        <button onclick="mineBlock()" style="width:100%; padding:20px; font-size:1.2rem;">
+          <span id="mineText">Start Mining (Reward: 50 ETRL)</span>
+        </button>
+        <p id="miningStatus"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i class="fas fa-list"></i> Blockchain Explorer</h2>
+      <div id="chain"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+  <script src="blockchain.js"></script>
+  <script>
+    let account = null;
+    let blockchain = new Blockchain();
+
+    async function connectWallet() {
+      if (window.ethereum) {
+        try {
+          const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+          account = accounts[0];
+          document.getElementById("account").innerHTML = `<i class="fas fa-check-circle" style="color:#7b00ff"></i> Connected: ${account.slice(0,10)}...`;
+          updateBalances();
+        } catch (err) { alert("Connection failed: " + err.message); }
+      } else {
+        alert("Install MetaMask!");
+      }
+    }
+
+    function updateBalances() {
+      const balancesDiv = document.getElementById("balances");
+      const coins = [
+        {name: "ETRL", balance: blockchain.get_balance(account) || 0},
+        {name: "ETH", balance: "0.042"}, // Simulated
+        {name: "BNB", balance: "1.337"},
+        {name: "MATIC", balance: "420.69"},
+        {name: "BTC", balance: "0.0069"}
+      ];
+      balancesDiv.innerHTML = coins.map(c => 
+        `<div class="card"><h3>${c.name}</h3><div class="balance">${c.balance} ${c.name}</div></div>`
+      ).join('');
+    }
+
+    function sendTransaction() {
+      const to = document.getElementById("to").value;
+      const amount = parseFloat(document.getElementById("amount").value);
+      if (!account) return alert("Connect wallet first");
+      if (!to || !amount) return alert("Fill all fields");
+      try {
+        blockchain.create_transaction(account, to, amount);
+        alert(`Transaction added! Mine a block to confirm.`);
+        document.getElementById("amount").value = "";
+      } catch (e) { alert(e.message); }
+    }
+
+    async function mineBlock() {
+      const btn = document.getElementById("mineText");
+      const status = document.getElementById("miningStatus");
+      btn.innerHTML = "Mining... ⛏️";
+      status.innerHTML = '<p class="mining" style="color:#7b00ff">Finding proof of work...</p>';
+      
+      const prevBlock = blockchain.get_previous_block();
+      const proof = blockchain.proof_of_work(prevBlock.proof);
+      const prevHash = blockchain.hash(prevBlock);
+      blockchain.create_block(proof, prevHash);
+      
+      btn.innerHTML = "Block Mined! +50 ETRL";
+      status.innerHTML = `<p style="color:#7b00ff"><i class="fas fa-check"></i> Block #${blockchain.chain.length} mined!</p>`;
+      updateChain();
+      updateBalances();
+      
+      setTimeout(() => {
+        btn.innerHTML = "Mine Next Block (Reward: 50 ETRL)";
+        status.innerHTML = "";
+      }, 4000);
+    }
+
+    function updateChain() {
+      const chainDiv = document.getElementById("chain");
+      chainDiv.innerHTML = blockchain.chain.map((block, i) => `
+        <div class="block">
+          <strong>Block ${block.index}</strong> | 
+          <span style="color:#7b00ff">Proof: ${block.proof}</span> | 
+          Tx: ${block.transactions.length} | 
+          Hash: ${blockchain.hash(block).slice(0,16)}...
+          ${i === blockchain.chain.length-1 ? ' <i class="fas fa-star" style="color:gold"></i> Latest' : ''}
+        </div>
+      `).reverse().join('');
+    }
+
+    // Init chain display
+    updateChain();
+  </script>
+</body>
+</html>
